@@ -1,0 +1,4 @@
+Insight AI Engineering Notes:
+- Verified multi-format parsing for CSV, XLSX, PDF, DOCX, and TXT.
+- Scanned documents automatically flag OCR requirements.
+- Safe encoding handling enabled.
