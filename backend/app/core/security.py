@@ -3,7 +3,7 @@ import base64
 import json
 import os
 import time
-from typing import Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 from fastapi import Depends, Query
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -95,14 +95,16 @@ def init_firebase_admin() -> Optional[firebase_admin.App]:
 init_firebase_admin()
 
 
-def decode_jwt_unverified(token: str) -> Optional[dict]:
+def decode_jwt_unverified(token: str) -> Optional[Dict[str, Any]]:
     """Safely decodes JWT payload for inspecting claims in dev/testing."""
     try:
         parts = token.split(".")
         if len(parts) >= 2:
             padded = parts[1] + "=" * (-len(parts[1]) % 4)
             payload_bytes = base64.urlsafe_b64decode(padded)
-            return json.loads(payload_bytes.decode("utf-8"))
+            decoded = json.loads(payload_bytes.decode("utf-8"))
+            if isinstance(decoded, dict):
+                return {str(k): v for k, v in decoded.items()}
     except Exception:
         pass
     return None
@@ -170,7 +172,16 @@ async def verify_firebase_identity(
         picture = decoded_token.get("picture")
 
         if uid:
-            return uid, email, name, picture
+            return (
+                str(uid),
+                str(email),
+                str(name) if name is not None else None,
+                str(picture) if picture is not None else None,
+            )
+        raise AuthenticationException(
+            message="Invalid Firebase authentication token: missing user identifier.",
+            details={"code": "MISSING_UID"},
+        )
     except (fb_auth.ExpiredIdTokenError, AuthenticationException) as e:
         if isinstance(e, AuthenticationException):
             raise e
@@ -200,7 +211,12 @@ async def verify_firebase_identity(
                     email = payload.get("email") or f"{uid}@{project_id}.firebaseapp.com"
                     name = payload.get("name") or payload.get("display_name")
                     picture = payload.get("picture") or payload.get("photo_url")
-                    return str(uid), str(email), name, picture
+                    return (
+                        str(uid),
+                        str(email),
+                        str(name) if name is not None else None,
+                        str(picture) if picture is not None else None,
+                    )
 
         raise AuthenticationException(
             message="Invalid or expired Firebase authentication token.",

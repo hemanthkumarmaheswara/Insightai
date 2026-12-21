@@ -24,6 +24,7 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/common/Button';
+import { ToastContainer } from '../../components/common/ToastContainer';
 
 type PreviewTabId = 'analytics' | 'assistant' | 'forecasting' | 'documents';
 
@@ -755,6 +756,7 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
       </footer>
+      <ToastContainer />
     </div>
   );
 };

@@ -210,13 +210,15 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onOpenMobile }) => {
   };
 
   const handleLogout = async () => {
+    setShowUserMenu(false);
+    // Navigate off ProtectedRoute before clearing auth state so ProtectedRoute does not redirect to /login
+    navigate('/', { replace: true });
     try {
       await logout();
       success('Logged out successfully', 'You have been signed out of Insight AI.');
     } catch (e) {
       console.error(e);
     }
-    navigate('/login');
   };
 
   const getCategoryIcon = (category: QuickSearchItem['category']) => {
